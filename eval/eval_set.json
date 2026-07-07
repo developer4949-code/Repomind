@@ -1,0 +1,12 @@
+[
+  {
+    "question": "What does the get_weather function do?",
+    "expected_keywords": ["weather", "city"],
+    "expected_file": "tools.py"
+  },
+  {
+    "question": "Where is the database connection configured?",
+    "expected_keywords": ["connection", "database"],
+    "expected_file": "config.py"
+  }
+]
