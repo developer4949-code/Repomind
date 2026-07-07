@@ -1,93 +1,124 @@
-# RepoMind v2 — Production-Grade Codebase Q&A Agent
+# RepoMind
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![GitHub](https://img.shields.io/badge/GitHub-Repomind-black?logo=github)](https://github.com/developer4949-code/Repomind)
 
-A RAG **agent** (not a fixed chain) that answers questions about a codebase using
-hybrid retrieval, language-aware chunking, tool calling, structured output, and
-an eval harness — built on everything from the LangChain agents/tools/structured-output
-curriculum, applied to one real project instead of separate toy notebooks.
+RepoMind is a codebase question-answering assistant built around retrieval-augmented generation. It indexes a repository, builds searchable chunks from source files, and lets you ask questions about the codebase with grounded answers and file references.
 
-## Why this design
+## What this project does
 
-| Problem with "naive RAG" (your earlier notebook) | Fix in this project |
-|---|---|
-| Fixed-size character chunking splits functions in half | `ingestion/chunker.py` — chunks by function/class for Python, falls back to logical blocks for other languages |
-| Vector search alone misses exact symbol/function names | `retrieval/hybrid_search.py` — combines BM25 (keyword) + vector search, fused with Reciprocal Rank Fusion |
-| Agent calls a tool but doesn't use the result in its answer | Explicit system prompt instructing grounded answers + low temperature (0.1) |
-| No way to know if a change made retrieval better or worse | `eval/run_eval.py` — a fixed Q&A set scored every time you change the pipeline |
-| Groq free tier rate limit (30 RPM) breaks the demo | `agent/agent.py` — currently uses Groq only; make sure your `GROQ_API_KEY` is available |
-| Unstructured text answers can't be rendered nicely in a UI | `agent/schemas.py` — Pydantic `CodeAnswer` model with file references |
+RepoMind helps you explore a repository in natural language. The workflow is:
 
-## Folder structure
+1. Scan a repository for supported source files.
+2. Chunk the files into smaller, meaningful sections.
+3. Build a vector and keyword search index.
+4. Retrieve the most relevant context for a question.
+5. Generate a grounded answer with citations to the referenced files.
 
-```
+This makes it useful for understanding unfamiliar code, locating implementation details, and quickly answering questions about how a project is structured.
+
+## Core features
+
+- Repository indexing from a local path or a GitHub URL
+- Language-aware chunking for Python source and fallback chunking for other source files
+- Hybrid retrieval using vector search and BM25 keyword search
+- Structured answers with confidence and file references
+- A simple Streamlit demo for interactive use
+- A small evaluation harness to test answer quality over time
+
+## Project structure
+
+```text
 repomind/
-├── .env.example          # copy to .env and fill in your keys
-├── requirements.txt
-├── config.py             # central settings (model names, paths, temperature)
-├── ingestion/
-│   ├── loader.py         # walks a repo, reads source files
-│   └── chunker.py        # AST-aware chunking (Python) + fallback chunking
-├── retrieval/
-│   ├── vector_store.py   # Chroma + HuggingFace embeddings (same as your notebook)
-│   ├── hybrid_search.py  # BM25 + vector fusion (RRF)
-│   └── reranker.py       # optional cross-encoder reranking
+├── app.py                 # Streamlit demo interface
+├── config.py              # Central configuration and environment settings
+├── requirements.txt       # Python dependencies
+├── .env.example           # Example environment file
 ├── agent/
-│   ├── tools.py          # search_codebase, read_file, list_files
-│   ├── schemas.py        # Pydantic structured output models
-│   └── agent.py          # create_agent + Groq/Gemini fallback
+│   ├── agent.py           # Main agent entry point
+│   ├── schemas.py         # Structured output model for answers
+│   └── tools.py           # Tools exposed to the agent
 ├── eval/
-│   ├── eval_set.json     # sample Q&A pairs — REPLACE with real questions about YOUR repo
-│   └── run_eval.py       # scores the pipeline against eval_set.json
-└── app.py                # Streamlit demo UI
+│   ├── eval_set.json      # Sample evaluation questions
+│   └── run_eval.py        # Evaluation script
+├── ingestion/
+│   ├── loader.py          # Repository scanning and file loading
+│   └── chunker.py         # Chunking logic
+└── retrieval/
+    ├── hybrid_search.py   # Hybrid retrieval logic
+    ├── reranker.py        # Optional reranking logic
+    └── vector_store.py    # Chroma-based vector store setup
 ```
 
-## Setup
+## Quick start
+
+### 1. Create and activate a virtual environment
+
+On Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+### 2. Install dependencies
 
 ```bash
-cd repomind
-python -m venv venv
-source venv/bin/activate          # venv\Scripts\activate on Windows
 pip install -r requirements.txt
-cp .env.example .env              # then fill in GROQ_API_KEY
 ```
 
-## Usage
+### 3. Configure environment variables
 
-**1. Index a codebase:**
+Copy the example env file and add your API key:
+
 ```bash
-python -m ingestion.loader --repo-path /path/to/your/repo
+copy .env.example .env
 ```
-This chunks the repo and stores embeddings in `./chroma_db`.
 
-**2. Ask questions from the terminal:**
+Then update `.env` with your values, especially:
+
+```env
+GROQ_API_KEY=your_key_here
+```
+
+### 4. Index a repository
+
+Index a local folder:
+
 ```bash
-python -m agent.agent --query "What does the get_weather function do?"
+python -m ingestion.loader --repo-path .
 ```
 
-**3. Run the eval harness (do this after every pipeline change):**
+You can also point it to a GitHub repository URL.
+
+### 5. Ask a question from the terminal
+
 ```bash
-python -m eval.run_eval
+python -m agent.agent --query "What does this repository do?"
 ```
 
-**4. Launch the demo UI:**
+### 6. Run the web demo
+
 ```bash
 streamlit run app.py
 ```
 
-## What to build first (matches your course progress)
+## Evaluation
 
-1. `ingestion/` + `retrieval/vector_store.py` — you already know this part from your conversational RAG notebook. Just point it at a real repo instead of a few PDFs/docs.
-2. `agent/tools.py` — apply the "Creating Tools" lecture directly: wrap your retriever in a `@tool` function.
-3. `agent/agent.py` — apply `create_agent` + middleware lectures: build the agent, add the Groq→Gemini fallback.
-4. `agent/schemas.py` — apply the structured-output lectures: Pydantic model for the final answer.
-5. `eval/run_eval.py` — write 10 real questions about one of your own repos (e.g. CloudNest) and see what breaks. This step is the one most learners skip — don't skip it.
-6. `retrieval/hybrid_search.py` and `reranker.py` — once the basic agent works end-to-end, come back and add these to fix retrieval quality.
-7. `app.py` — wrap it in Streamlit last, once the underlying pipeline is solid, so you have something demo-able for your resume/interviews.
+To run the built-in evaluation harness:
 
-Build top-to-bottom in that order — each step gives you something runnable before moving to the next.
+```bash
+python -m eval.run_eval
+```
+
+This is useful when you change the retrieval or chunking pipeline and want to compare behavior over time.
+
+## Notes
+
+- The current agent implementation uses Groq through LangChain.
+- The repository index is stored under the local Chroma database folder.
+- Supported source extensions include Python, JavaScript, TypeScript, Java, and related JSX/TSX files.
 
 ## License
 
