@@ -1,5 +1,9 @@
 # RepoMind v2 — Production-Grade Codebase Q&A Agent
 
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![GitHub](https://img.shields.io/badge/GitHub-Repomind-black?logo=github)](https://github.com/developer4949-code/Repomind)
+
 A RAG **agent** (not a fixed chain) that answers questions about a codebase using
 hybrid retrieval, language-aware chunking, tool calling, structured output, and
 an eval harness — built on everything from the LangChain agents/tools/structured-output
@@ -84,3 +88,7 @@ streamlit run app.py
 7. `app.py` — wrap it in Streamlit last, once the underlying pipeline is solid, so you have something demo-able for your resume/interviews.
 
 Build top-to-bottom in that order — each step gives you something runnable before moving to the next.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
