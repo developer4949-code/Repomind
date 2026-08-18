@@ -13,7 +13,7 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 # --- Models ---
 # Primary: Groq versatile only.
-PRIMARY_MODEL = "llama-3.3-70b-versatile"
+PRIMARY_MODEL = "openai/gpt-oss-120b"
 
 # Low temperature everywhere: this is a factual-answer tool, not a creative one.
 # See the project notes: temperature must stay low for both (a) grounded answers
